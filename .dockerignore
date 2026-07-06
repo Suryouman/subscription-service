@@ -1,0 +1,6 @@
+.git
+.gitignore
+bin/
+*.md
+.env
+.env.example

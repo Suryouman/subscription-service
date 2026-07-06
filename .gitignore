@@ -1,0 +1,14 @@
+# Claude Code
+.claude/
+
+# IDE
+.idea/
+
+# OS
+.DS_Store
+
+# Build artifacts
+/bin/
+
+# Local environment overrides (kept out once real secrets land here)
+.env.local
