@@ -1,4 +1,4 @@
-.PHONY: help run build tidy fmt vet test docker-up docker-down docker-logs migrate-up migrate-down
+.PHONY: help run build tidy fmt vet test test-integration docker-up docker-down docker-logs migrate-up migrate-down
 
 -include .env
 export
@@ -27,8 +27,11 @@ fmt: ## Format the code
 vet: ## Run go vet
 	go vet ./...
 
-test: ## Run the tests
+test: ## Run the unit tests
 	go test ./... -count=1
+
+test-integration: ## Run integration tests (needs Postgres; POSTGRES_* env or defaults)
+	go test -tags=integration ./internal/repository/... -count=1
 
 docker-up: ## Build and start the full stack (db + migrations + app)
 	docker compose up --build -d

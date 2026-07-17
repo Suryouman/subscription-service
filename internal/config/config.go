@@ -27,6 +27,14 @@ type HTTPConfig struct {
 	WriteTimeout    time.Duration
 	IdleTimeout     time.Duration
 	ShutdownTimeout time.Duration
+	RateLimit       RateLimitConfig
+}
+
+// RateLimitConfig configures the per-client flood-protection middleware.
+type RateLimitConfig struct {
+	Enabled  bool          // toggle the middleware on/off
+	Requests int           // allowed requests per Window, per client IP
+	Window   time.Duration // sliding refill window
 }
 
 // DBConfig configures the PostgreSQL connection pool.
@@ -69,6 +77,11 @@ func Load() (*Config, error) {
 			WriteTimeout:    getEnvDuration("HTTP_WRITE_TIMEOUT", 10*time.Second),
 			IdleTimeout:     getEnvDuration("HTTP_IDLE_TIMEOUT", 60*time.Second),
 			ShutdownTimeout: getEnvDuration("HTTP_SHUTDOWN_TIMEOUT", 10*time.Second),
+			RateLimit: RateLimitConfig{
+				Enabled:  getEnvBool("RATE_LIMIT_ENABLED", true),
+				Requests: getEnvInt("RATE_LIMIT_REQUESTS", 60),
+				Window:   getEnvDuration("RATE_LIMIT_WINDOW", time.Minute),
+			},
 		},
 		DB: DBConfig{
 			Host:            getEnv("POSTGRES_HOST", "localhost"),
@@ -96,6 +109,15 @@ func Load() (*Config, error) {
 func getEnv(key, fallback string) string {
 	if v, ok := os.LookupEnv(key); ok && v != "" {
 		return v
+	}
+	return fallback
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	if v, ok := os.LookupEnv(key); ok {
+		if b, err := strconv.ParseBool(v); err == nil {
+			return b
+		}
 	}
 	return fallback
 }

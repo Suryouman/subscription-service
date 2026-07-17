@@ -22,8 +22,15 @@ type Service interface {
 	CalculateCost(ctx context.Context, filter domain.CostFilter) (int64, error)
 }
 
+// RateLimitOptions configures the per-client flood-protection middleware.
+type RateLimitOptions struct {
+	Enabled  bool
+	Requests int
+	Window   time.Duration
+}
+
 // NewRouter builds the application HTTP router.
-func NewRouter(service Service, log *slog.Logger) http.Handler {
+func NewRouter(service Service, log *slog.Logger, rl RateLimitOptions) http.Handler {
 	h := NewSubscriptionHandler(service)
 
 	r := chi.NewRouter()
@@ -43,7 +50,13 @@ func NewRouter(service Service, log *slog.Logger) http.Handler {
 	})
 	r.Get("/swagger/*", SwaggerHandler())
 
+	// Flood protection is scoped to the API so health checks and Swagger UI
+	// stay unthrottled for monitoring and docs.
 	r.Route("/api/v1/subscriptions", func(r chi.Router) {
+		if rl.Enabled {
+			r.Use(rateLimit(rl.Requests, rl.Window))
+			log.Info("rate limiting enabled", "requests", rl.Requests, "window", rl.Window)
+		}
 		r.Post("/", h.Create)
 		r.Get("/", h.List)
 		r.Get("/cost", h.CalculateCost) // static segment must be registered before {id}

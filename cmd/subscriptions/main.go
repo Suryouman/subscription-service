@@ -48,7 +48,11 @@ func run() error {
 
 	repo := repository.NewSubscriptionRepository(db)
 	svc := service.NewSubscriptionService(repo, log)
-	router := handler.NewRouter(svc, log)
+	router := handler.NewRouter(svc, log, handler.RateLimitOptions{
+		Enabled:  cfg.HTTP.RateLimit.Enabled,
+		Requests: cfg.HTTP.RateLimit.Requests,
+		Window:   cfg.HTTP.RateLimit.Window,
+	})
 
 	srv := &http.Server{
 		Addr:         net.JoinHostPort(cfg.HTTP.Host, cfg.HTTP.Port),
